@@ -1,20 +1,18 @@
 // ==========================================
 // COMPLETE MODULAR ROUNDED-RECTANGLE U-ARCH BEDSIDE LAMP (FULL SCRIPT)
-// - FLUSH GLUE-JOINT POLE EXTENDER (75.0mm, zero outer bulge, small joiner sleeve removed)
-// - COMPACT 2-TIER SNAP-FIT CONSOLE (46.0mm wide x 50.0mm deep):
-//   * Top Left (-Y, X = -8.0mm)   : Rotary Encoder (15x15mm base, 7.2mm hole for 7.0mm bushing)
-//   * Top Right (-Y, X = +8.5mm)  : Mini 3-Pin SPDT Toggle Switch (8x15mm body, 5.7mm hole for 5.5mm shaft)
-//   * Bottom Center (+Y, X = 0.0) : 0.96" OLED (24.5x14.0mm window + 23.0x23.7mm M2 bosses, 1.85mm pilots)
-//   * Zero overlap between snap-fit skirt and OLED M2 screw bosses
-// - ALL print modes automatically orient parts flat on Z=0 with generous bed spacing
+// - OPTIMIZED PRINT-PLATE SPACING (20mm+ guaranteed clearance between every part on Z=0!)
+// - OUTER POLE COUPLER SLEEVE (pole_coupler):
+//   * Slides over the outside of both 10.5x10.5mm poles (28mm long, 10.8x10.8mm tight socket)
+//   * Wide 10.4mm flat bottom contact strip on Z=0 -> prints easily with zero bed detachment
+// - FLUSH POLE EXTENDER (75.0mm) + COMPACT 2-TIER SNAP-FIT CONSOLE (46.0mm wide x 50.0mm deep)
 // ==========================================
 
 /* [Render Selection] */
-part = "print_addons"; // "assembly", "exploded", "print_addons", "print_white", "print_orange",
-                   // or single: "base", "pole_extender", "u_tube", "led_cap",
+part = "pole_coupler"; // "assembly", "exploded", "print_addons", "print_white", "print_orange",
+                   // or single: "base", "pole_extender", "pole_coupler", "u_tube", "led_cap",
                    //            "lamp_shade", "console_base", "console_lid", "bottom_cover"
 
-include_extender     = true;  // Include pole_extender in "assembly" and "exploded" views
+include_extender     = true;  // Include pole_extender + pole_coupler in "assembly" and "exploded" views
 include_top_console  = true;  // Include compact 46mm 2-tier snap-fit console on top of base
 include_bottom_cover = false; // Set true when ready to include bottom_cover in "print_white"
 show_dummy_hardware  = true;  // Show true-size 15x15mm Encoder + 8x15mm Toggle + NeoPixel in assembly/exploded
@@ -27,17 +25,22 @@ base_height    = 20.0;  // Base height (16.8mm clear internal headroom)
 usb_cut_w      = 14.0;  // Rear (-Y) USB-C width
 usb_cut_h      = 10.5;  // Rear (-Y) USB-C opening height
 
-/* [2. Rounded-Rectangle U-Arch, Extender & Pouch Dimensions (mm)] */
+/* [2. Rounded-Rectangle U-Arch, Extender & Outer Coupler Dimensions (mm)] */
 tube_w         = 10.5;  // U-arch & extender width (X)
 tube_d         = 10.5;  // U-arch & extender depth (Y)
-tube_fillet    = 3.0;   // Edge rounding radius (4.5mm flat bed strip on Z=0)
+tube_fillet    = 3.0;   // Edge rounding radius
 stem_height    = 88.0;  // U-tube vertical riser height before top U-bend
 bend_radius    = 27.5;  // Smooth top U-bend radius (55mm center-to-center reach)
 drop_height    = 10.0;  // Short downward drop into LED cap
 wire_ch_size   = 5.4;   // Enclosed internal wire tunnel
 pouch_depth    = 12.0;  // Deep solid slide-in pouch inside lamp_base
 pouch_wall     = 3.0;   // Thick outer reinforcement wall around base pouch
-ext_height     = 75.0;  // Extra height added by pole_extender (flush glue joint to u_tube)
+ext_height     = 75.0;  // Extra height added by pole_extender
+
+// Outer Coupler Sleeve Parameters (slides over both 10.5x10.5mm poles):
+coupler_len    = 28.0;  // Total sleeve length (13.2mm grip on each pole + 1.6mm center stop)
+coupler_wall   = 2.8;   // Thick outer wall (16.4x16.4mm outer size -> 10.4mm flat bed contact strip)
+coupler_tol    = 0.15;  // Snug 0.15mm/side friction/glue tolerance (10.8x10.8mm inner socket)
 
 /* [3. Rounded-Rectangle Light Head Dimensions (mm)] */
 shade_w        = 38.0;  // Shade outer width (X) -> 35.0mm flat inner pocket for 32mm ring
@@ -107,6 +110,7 @@ if (part == "assembly") {
     
     if (include_extender) {
         color("#FF6B00") translate([0, stem_y, base_height]) pole_extender();
+        color("#FF8F00") translate([0, stem_y, base_height + ext_height]) pole_coupler();
     }
     
     color("#FF6B00") translate([0, stem_y, base_height + ext_z]) u_tube();
@@ -153,11 +157,12 @@ if (part == "assembly") {
     
     if (include_extender) {
         color("#FF6B00") translate([0, stem_y, base_height + 18.0]) pole_extender();
+        color("#FF8F00") translate([0, stem_y, base_height + ext_height + 34.0]) pole_coupler();
     }
     
-    color("#FF6B00") translate([0, stem_y, base_height + ext_z + (include_extender ? 38.0 : 20.0)]) u_tube();
+    color("#FF6B00") translate([0, stem_y, base_height + ext_z + (include_extender ? 54.0 : 20.0)]) u_tube();
     
-    translate([0, socket_y, cap_z + (include_extender ? 24.0 : 6.0)]) {
+    translate([0, socket_y, cap_z + (include_extender ? 40.0 : 6.0)]) {
         color("#FF6B00") led_cap();
         if (show_dummy_hardware) {
             color("#FF3B30", 0.95) translate([0, 0, -32.0]) dummy_neopixel_8();
@@ -166,32 +171,37 @@ if (part == "assembly") {
     }
 
 } else if (part == "print_addons") {
-    // ALL 3 NEW ADD-ON PARTS LAID FLAT ON Z=0 WITH ~18-24mm GAPS FOR BRIMS/SKIRTS!
+    // ALL 4 NEW ADD-ON PARTS LAID FLAT ON Z=0 WITH 20mm–66mm OPEN BED GAPS FOR BRIMS!
     color("#FF6B00") {
-        translate([-65, 0, 0])  pole_extender_print();
-        translate([0, 36, 0])   console_base();
-        translate([0, -36, 0])  console_lid_print();
+        translate([-68, -42, 0]) pole_extender_print(); // X: -111 to -25, Y: -47 to -37
+        translate([-68,  38, 0]) pole_coupler_print();  // X:  -82 to -54, Y: +30 to +46
+        translate([ 18,  38, 0]) console_base();        // X:   -5 to +41, Y: +13 to +63 (20mm+ clear all around)
+        translate([ 18, -38, 0]) console_lid_print();   // X:   -5 to +41, Y: -64 to -12 (25mm clear from base)
     }
 
 } else if (part == "print_white") {
+    // WHITE PARTS LAID FLAT ON Z=0 WITH 24mm OPEN BED GAP
     color("#FFFFFF") {
-        translate([include_bottom_cover ? -38 : 0, 0, 0]) lamp_shade_print();
+        translate([include_bottom_cover ? -42 : 0, 0, 0]) lamp_shade_print();
         if (include_bottom_cover) {
-            translate([36, 0, 0]) bottom_cover();
+            translate([40, 0, 0]) bottom_cover();
         }
     }
 
 } else if (part == "print_orange") {
+    // CORE 3 ORANGE PARTS LAID FLAT ON Z=0 WITH 20mm+ OPEN BED GAPS
     color("#FF6B00") {
-        translate([-48, 36, 0])   lamp_base_print();
-        translate([40, 40, 0])    led_cap_print();
-        translate([-18, -55, 0])  u_tube_print();
+        translate([-52, 42, 0])   lamp_base_print();
+        translate([44, 46, 0])    led_cap_print();
+        translate([-18, -62, 0])  u_tube_print();
     }
 
 } else if (part == "base") {
     color("#FF6B00") lamp_base_print();
 } else if (part == "pole_extender") {
     color("#FF6B00") pole_extender_print();
+} else if (part == "pole_coupler") {
+    color("#FF6B00") pole_coupler_print();
 } else if (part == "u_tube") {
     color("#FF6B00") u_tube_print();
 } else if (part == "led_cap") {
@@ -303,7 +313,7 @@ module lamp_base() {
 }
 
 // ==========================================
-// 2. FLUSH GLUE-JOINT POLE EXTENDER (100% Support-Free, Flat on Z=0)
+// 2A. FLUSH POLE EXTENDER (100% Support-Free, Flat on Z=0)
 // ==========================================
 module pole_extender_print() {
     translate([0, 0, tube_w/2])
@@ -315,7 +325,6 @@ module pole_extender() {
     plug_len = 11.0; // Solid bottom plug for existing lamp_base pouch
 
     difference() {
-        // Uniform 10.5x10.5mm rounded-square profile from bottom plug to top flush rim
         translate([0, 0, -plug_len])
             linear_extrude(height = ext_height + plug_len)
             rounded_rect_2d(tube_w, tube_d, tube_fillet);
@@ -324,6 +333,72 @@ module pole_extender() {
         translate([0, 0, -plug_len - 1.0])
             linear_extrude(height = ext_height + plug_len + 2.0)
             rounded_rect_2d(wire_ch_size, wire_ch_size, 1.5);
+
+        // Snap-fit detent grooves on ±X walls (8.0mm below top rim)
+        for (sx = [-1, 1]) {
+            translate([sx * (tube_w/2), 0, ext_height - 8.0])
+                hull() {
+                    cube([0.1, 4.6, 2.4], center = true);
+                    translate([-sx * 0.42, 0, 0])
+                        cube([0.1, 4.0, 0.9], center = true);
+                }
+        }
+    }
+}
+
+// ==========================================
+// 2B. SNAP-FIT OUTER POLE COUPLER SLEEVE (100% Support-Free, Flat on Z=0!)
+// - Spring-slotted ±X walls + inward detent teeth click onto both poles
+// ==========================================
+module pole_coupler_print() {
+    outer_w = tube_w + coupler_tol*2 + coupler_wall*2;
+    translate([0, 0, outer_w/2])
+        rotate([0, 90, 0])
+        pole_coupler();
+}
+
+module pole_coupler() {
+    sock_w   = tube_w + coupler_tol*2;          // 10.8mm inner socket width
+    sock_d   = tube_d + coupler_tol*2;          // 10.8mm inner socket depth
+    outer_w  = sock_w + coupler_wall*2;         // 16.4mm outer width (~10.4mm flat base on bed)
+    outer_d  = sock_d + coupler_wall*2;         // 16.4mm outer depth
+    outer_r  = tube_fillet + coupler_wall;      // 5.8mm outer corner radius
+    stop_h   = 1.6;                             // Internal center stop ring thickness
+
+    difference() {
+        // Outer coupler body (centered vertically at Z=0 -> spans -14mm to +14mm)
+        linear_extrude(height = coupler_len, center = true)
+            rounded_rect_2d(outer_w, outer_d, outer_r);
+
+        // Top receiving socket (+Z half: clicks onto bottom of u_tube)
+        translate([0, 0, stop_h/2])
+            linear_extrude(height = coupler_len/2 + 1.0)
+            rounded_rect_2d(sock_w, sock_d, tube_fillet);
+
+        // Bottom receiving socket (-Z half: clicks onto top of pole_extender)
+        translate([0, 0, -coupler_len/2 - 1.0])
+            linear_extrude(height = coupler_len/2 - stop_h/2 + 1.0)
+            rounded_rect_2d(sock_w, sock_d, tube_fillet);
+
+        // Continuous center wire pass-through hole through the stop rib
+        linear_extrude(height = coupler_len + 2.0, center = true)
+            rounded_rect_2d(wire_ch_size, wire_ch_size, 1.5);
+
+        // Cantilever flex slots on ±Y walls (lets ±X walls spring open during snap-in!)
+        for (sz = [-1, 1], sy = [-1, 1]) {
+            translate([0, sy * 2.8, sz * (coupler_len/4 + stop_h/4 + 0.4)])
+                cube([outer_w + 4.0, 1.1, coupler_len/2 - stop_h/2 - 1.4], center = true);
+        }
+    }
+
+    // Inward snap-fit detent teeth inside both sockets (±X walls, 8.0mm from each end)
+    for (sz = [-1, 1], sx = [-1, 1]) {
+        translate([sx * (sock_w/2), 0, sz * (coupler_len/2 - 8.0)])
+            hull() {
+                cube([0.1, 4.2, 2.2], center = true);
+                translate([-sx * 0.38, 0, 0])
+                    cube([0.1, 3.8, 0.8], center = true);
+            }
     }
 }
 
