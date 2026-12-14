@@ -1,0 +1,639 @@
+// ============================================================================
+// Parametric Car Dashboard GPS Navigation Tablet Enclosure (Easy-to-Print)
+// Hardware: 2.8" SPI TFT Display + ESP32-C3 + NEO-6M GPS Module
+// Units: millimeters (mm)
+//
+// PRINTABILITY DESIGN:
+//   - Every part prints flat on the build plate with ZERO supports required!
+//   - Replaces the ball-and-socket swivel with a rugged M5 bolt-clamped
+//     clevis tilt hinge (teardrop bolt hole = zero overhangs) + slotted base.
+//   - Optional sun-visor hood prints separately and slides onto the front bezel.
+//
+// TIP FOR CAR DASHBOARD USE:
+//   Print in PETG, ASA, or ABS (PLA can warp in a hot parked car).
+// ============================================================================
+
+/* [Render Mode] */
+// Select which part to render or export:
+//   "assembly"   - Complete upright front-facing assembly on dashboard mount
+//   "exploded"   - Upright front-facing exploded view
+//   "front"      - Printable front bezel (face-down on bed, NO supports)
+//   "back"       - Printable rear shell (rear-down on bed, NO supports)
+//   "visor"      - Printable clip-on sun visor hood (NO supports)
+//   "mount"      - Printable 2-piece clevis tilt mount side-by-side (NO supports)
+//   "mount_base" - Dashboard clevis fork base only
+//   "mount_tab"  - Tablet rear clevis tongue adapter only
+//   "gps_pod"    - Printable windshield NEO-6M GPS pod (base + lid, NO supports)
+part = "exploded"; // [assembly, exploded, front, back, visor, mount, mount_base, mount_tab, gps_pod]
+
+// Show ghosted hardware mockups & visor in assembly/exploded modes
+show_hardware   = true;
+enable_visor    = true;
+gps_open_window = false; // Set true to leave open sky-view cutout over patch antenna
+
+/* [Resolution] */
+$fn = 48;
+
+/* [Enclosure Dimensions & Wall Thickness] */
+wall         = 2.6;   // Outer wall thickness
+face_thick   = 2.2;   // Front bezel thickness over TFT PCB
+corner_r     = 7.0;   // Tablet outer corner radius
+visor_depth  = 9.0;   // Sun-visor hood projection (anti-glare)
+visor_thick  = 2.2;   // Visor wall thickness
+clearance    = 0.35;  // Fit clearance around PCBs
+
+/* [2.8" TFT Display Parameters (Typical ILI9341 2.8" SPI Module)] */
+// Measure your exact TFT PCB with calipers and update these values!
+tft_pcb_w       = 86.0;  // PCB width in landscape orientation
+tft_pcb_h       = 50.0;  // PCB height in landscape orientation
+tft_pcb_t       = 1.6;   // PCB thickness
+tft_screen_t    = 3.4;   // Glass/metal LCD stack height above PCB
+tft_win_w       = 60.0;  // Visible active screen width
+tft_win_h       = 45.0;  // Visible active screen height
+tft_win_off_x   = 2.0;   // Active area X offset from PCB center (away from pins)
+tft_win_off_y   = 0.0;   // Active area Y offset from PCB center
+tft_hole_dx     = 80.0;  // Mounting hole spacing X
+tft_hole_dy     = 44.0;  // Mounting hole spacing Y
+
+/* [ESP32-C3 Parameters (e.g. ESP32-C3 SuperMini or DevKit)] */
+esp_pcb_w       = 25.5;
+esp_pcb_h       = 38.0;
+usb_cut_w       = 11.0;  // USB-C cable boot cutout width
+usb_cut_h       = 6.8;   // USB-C cable boot cutout height
+
+/* [NEO-6M GPS Module & Windshield Pod] */
+gps_pcb_w       = 36.0;
+gps_pcb_h       = 26.0;
+gps_pcb_t       = 1.6;
+patch_size      = 25.0;  // Standard 25x25mm ceramic patch antenna
+patch_t         = 4.5;   // Ceramic patch thickness
+gps_cable_d     = 4.6;   // 4-wire GPS cable diameter (VCC/GND/TX/RX)
+
+/* [Fasteners (M3 Case Screws + M5 Hinge Bolt)] */
+screw_d         = 3.2;   // M3 clearance hole
+screw_head_d    = 6.0;   // M3 socket/pan head recess
+insert_od       = 4.2;   // M3 heat-set insert or self-tap bore (2.8 for self-tap)
+boss_od         = 8.0;   // Corner screw boss outer diameter
+
+/* [Clevis Tilt Mount (Easy-to-Print)] */
+hinge_bolt_d    = 5.3;   // M5 hinge bolt clearance
+hinge_nut_af    = 8.2;   // M5 hex nut across flats
+ear_w           = 16.0;  // Clevis ear width (Y)
+tongue_t        = 7.6;   // Center tongue thickness (X)
+fork_gap        = 8.1;   // Gap between fork ears (0.25mm clearance per side)
+fork_ear_t      = 5.0;   // Each fork ear thickness
+dash_pivot_z    = 56.0;  // Pivot height above dashboard (USB-C cable clearance)
+mount_dx        = 18.0;  // Spacing between the 2x M3 adapter screws on back shell
+mount_y         = -6.0;  // Mount center Y offset in tablet coordinates
+assembly_tilt   = 0.0;   // Preview tilt in degrees (e.g. -12 tilts screen up)
+
+// ============================================================================
+// Derived Dimensions
+// ============================================================================
+side_margin     = 15.0;  // Leaves clean room for ESP32-C3 + corner bosses
+bottom_margin   = 9.0;
+top_margin      = 9.0;   // Slim symmetrical top/bottom margins (GPS moved to pod)
+
+body_w = tft_pcb_w + 2 * side_margin;
+body_h = tft_pcb_h + top_margin + bottom_margin;
+
+tft_center_y = (bottom_margin - top_margin) / 2;
+
+front_depth = face_thick + tft_screen_t + 3.0;
+back_depth  = 12.0;      // Slimmer back shell (ESP32-C3 + wiring only)
+total_depth = front_depth + back_depth;
+
+// Corner M3 screw boss coordinates
+boss_x = body_w / 2 - wall - boss_od / 2 - 1.0;
+boss_y = body_h / 2 - wall - boss_od / 2 - 1.0;
+
+// Internal ESP32-C3 coordinates (zero overlap with corner/mount bosses)
+esp_x = -31.0;
+esp_y = -body_h / 2 + wall + esp_pcb_h / 2 + 0.8;
+gps_cable_x = 16.0;      // Top-edge GPS cable exit X coordinate
+
+// Windshield GPS Pod dimensions
+pod_w       = gps_pcb_w + 21.0;
+pod_d       = gps_pcb_h + 6.0;
+pod_base_h  = 9.0;
+pod_lid_h   = 4.5;
+pod_boss_x  = gps_pcb_w / 2 + 4.5;
+
+// Distance from rear shell outer surface to M5 hinge pivot center
+tab_plate_t     = 4.0;
+tab_pivot_off   = 12.0;
+pivot_from_back = tab_plate_t + tab_pivot_off; // 16.0mm behind rear shell
+pivot_local_z   = total_depth + pivot_from_back;
+
+// Upright & front-facing wrapper (-Y = front screen, +Z = top)
+// Note: local +X becomes world -X after rotate([90,0,180]), pivoting on the M5 bolt.
+module upright_front_facing(y_offset = 0) {
+    translate([0, y_offset + pivot_local_z, dash_pivot_z])
+        rotate([assembly_tilt, 0, 0])
+            translate([0, -pivot_local_z, -mount_y])
+                rotate([90, 0, 180])
+                    children();
+}
+
+// ============================================================================
+// Main Dispatcher
+// ============================================================================
+if (part == "assembly") {
+    upright_front_facing(0) {
+        front_bezel();
+        if (enable_visor)
+            translate([0, 0, -visor_depth])
+                visor_hood();
+        translate([0, 0, front_depth])
+            back_shell();
+        translate([0, mount_y, total_depth])
+            hinge_tab();
+        if (show_hardware)
+            hardware_mockups();
+    }
+    translate([0, pivot_local_z, 0])
+        dash_base();
+    // Windshield NEO-6M GPS Pod positioned behind tablet toward windshield (+Y)
+    translate([0, pivot_local_z + 56, 0]) {
+        gps_pod_base();
+        translate([0, 0, pod_base_h + pod_lid_h])
+            rotate([180, 0, 0])
+                gps_pod_lid();
+        if (show_hardware)
+            gps_mockup();
+    }
+} else if (part == "exploded") {
+    if (enable_visor)
+        upright_front_facing(-58)
+            visor_hood();
+    upright_front_facing(-34)
+        front_bezel();
+    if (show_hardware)
+        upright_front_facing(-12)
+            hardware_mockups();
+    upright_front_facing(14)
+        translate([0, 0, front_depth])
+            back_shell();
+    upright_front_facing(36)
+        translate([0, mount_y, total_depth])
+            hinge_tab();
+    translate([0, pivot_local_z + 58, 0])
+        dash_base();
+    translate([0, pivot_local_z + 112, 0]) {
+        gps_pod_base();
+        if (show_hardware)
+            translate([0, 0, 14])
+                gps_mockup();
+        translate([0, 0, pod_base_h + pod_lid_h + 24])
+            rotate([180, 0, 0])
+                gps_pod_lid();
+    }
+} else if (part == "front") {
+    // Prints flat face-down on build plate (Z = 0) with ZERO supports
+    front_bezel();
+} else if (part == "back") {
+    // Prints flat rear-face-down on build plate (Z = 0) with ZERO supports
+    translate([0, 0, back_depth])
+        rotate([180, 0, 0])
+            back_shell();
+} else if (part == "visor") {
+    // Prints flat on front rim (Z = 0) with ZERO supports
+    visor_hood();
+} else if (part == "mount") {
+    // Both mount parts laid flat side-by-side for single-plate printing
+    translate([-34, 0, 0])
+        dash_base();
+    translate([24, 0, 0])
+        hinge_tab();
+} else if (part == "mount_base") {
+    dash_base();
+} else if (part == "mount_tab") {
+    hinge_tab();
+} else if (part == "gps_pod") {
+    // Base + lid laid flat side-by-side for zero-support printing
+    translate([-32, 0, 0])
+        gps_pod_base();
+    translate([32, 0, 0])
+        gps_pod_lid();
+}
+
+// ============================================================================
+// 2D & 3D Helper Modules
+// ============================================================================
+module rounded_rect_2d(w, h, r) {
+    offset(r = r)
+        offset(delta = -r)
+            square([w, h], center = true);
+}
+
+module rounded_box(w, h, d, r, top_chamfer = 0) {
+    if (top_chamfer > 0) {
+        hull() {
+            linear_extrude(height = 0.01)
+                rounded_rect_2d(w - 2 * top_chamfer, h - 2 * top_chamfer, max(1, r - top_chamfer));
+            translate([0, 0, top_chamfer])
+                linear_extrude(height = d - top_chamfer)
+                    rounded_rect_2d(w, h, r);
+        }
+    } else {
+        linear_extrude(height = d)
+            rounded_rect_2d(w, h, r);
+    }
+}
+
+// Horizontal teardrop hole along X (45-deg roof, prints with zero overhangs)
+module teardrop_x(d, len) {
+    r = d / 2;
+    rotate([0, 90, 0])
+        linear_extrude(height = len, center = true)
+            hull() {
+                circle(r = r);
+                polygon([[0, r * 0.707], [0, -r * 0.707], [-r * 1.414, 0]]);
+            }
+}
+
+// ============================================================================
+// Part 1: Front Bezel (Flat Face-Down Print, Zero Supports)
+// ============================================================================
+module front_bezel() {
+    color("#2c313a")
+    difference() {
+        rounded_box(body_w, body_h, front_depth, corner_r, top_chamfer = 1.6);
+
+        // Hollow interior cavity
+        translate([0, 0, face_thick])
+            linear_extrude(height = front_depth)
+                rounded_rect_2d(body_w - 2 * wall, body_h - 2 * wall, max(1, corner_r - wall));
+
+        // Display viewing window with subtle inner bevel
+        translate([tft_win_off_x, tft_center_y + tft_win_off_y, -0.5]) {
+            linear_extrude(height = face_thick + 1.5)
+                rounded_rect_2d(tft_win_w, tft_win_h, 1.5);
+            hull() {
+                linear_extrude(height = 0.01)
+                    rounded_rect_2d(tft_win_w + 2.4, tft_win_h + 2.4, 2.2);
+                translate([0, 0, face_thick * 0.7])
+                    linear_extrude(height = 0.01)
+                        rounded_rect_2d(tft_win_w, tft_win_h, 1.5);
+            }
+        }
+
+        // Alignment rabbet around split seam
+        translate([0, 0, front_depth - 1.5])
+            linear_extrude(height = 2.0)
+                difference() {
+                    rounded_rect_2d(body_w - wall, body_h - wall, max(1, corner_r - wall / 2));
+                    rounded_rect_2d(body_w - 2 * wall - 0.5, body_h - 2 * wall - 0.5, max(1, corner_r - wall));
+                }
+
+        // USB-C half-cutout on bottom edge (matches back shell)
+        translate([esp_x, -body_h / 2, front_depth])
+            cube([usb_cut_w, wall * 3, usb_cut_h], center = true);
+
+        // 4-wire GPS cable half-notch on top edge (routes out to windshield pod)
+        translate([gps_cable_x, body_h / 2, front_depth])
+            cube([gps_cable_d, wall * 3, gps_cable_d], center = true);
+    }
+
+    // Internal TFT PCB standoffs (4x)
+    for (sx = [-1, 1], sy = [-1, 1]) {
+        translate([sx * tft_hole_dx / 2, tft_center_y + sy * tft_hole_dy / 2, face_thick])
+            difference() {
+                cylinder(d = 6.2, h = tft_screen_t);
+                translate([0, 0, -0.1])
+                    cylinder(d = 2.4, h = tft_screen_t + 0.5);
+            }
+    }
+
+    // 4x Corner M3 screw bosses
+    for (sx = [-1, 1], sy = [-1, 1]) {
+        translate([sx * boss_x, sy * boss_y, face_thick])
+            difference() {
+                cylinder(d = boss_od, h = front_depth - face_thick - 0.3);
+                translate([0, 0, 1.2])
+                    cylinder(d = insert_od, h = front_depth);
+            }
+    }
+}
+
+// ============================================================================
+// Part 1b: Optional Slide-On Sun-Visor Hood (Zero Supports)
+// ============================================================================
+module visor_hood() {
+    fit_w = body_w + 2 * visor_thick + 0.4;
+    fit_h = body_h + 2 * visor_thick + 0.4;
+    fit_r = corner_r + visor_thick;
+    sleeve_d = 6.0; // Slides onto front perimeter of bezel
+
+    color("#23272e")
+    difference() {
+        linear_extrude(height = visor_depth + sleeve_d)
+            difference() {
+                rounded_rect_2d(fit_w, fit_h, fit_r);
+                rounded_rect_2d(body_w + 0.3, body_h + 0.3, corner_r);
+            }
+        // Cut away lower half so touch/screen access stays open
+        translate([0, -fit_h * 0.36, (visor_depth + sleeve_d) / 2])
+            cube([fit_w + 4, fit_h * 0.88, visor_depth + sleeve_d + 2], center = true);
+    }
+}
+
+// ============================================================================
+// Part 2: Back Shell (Flat Rear-Down Print, Zero Supports)
+// ============================================================================
+module back_shell() {
+    color("#383e4a")
+    difference() {
+        union() {
+            // Main rear body with chamfered back edge
+            translate([0, 0, back_depth])
+                mirror([0, 0, 1])
+                    rounded_box(body_w, body_h, back_depth, corner_r, top_chamfer = 2.2);
+
+            // Alignment tongue that seats into front_bezel
+            translate([0, 0, -1.3])
+                linear_extrude(height = 1.4)
+                    difference() {
+                        rounded_rect_2d(body_w - wall - 0.4, body_h - wall - 0.4, max(1, corner_r - wall / 2));
+                        rounded_rect_2d(body_w - 2 * wall + 0.4, body_h - 2 * wall + 0.4, max(1, corner_r - wall));
+                    }
+        }
+
+        // Hollow interior cavity
+        difference() {
+            linear_extrude(height = back_depth - wall)
+                rounded_rect_2d(body_w - 2 * wall, body_h - 2 * wall, max(1, corner_r - wall));
+
+            // 4x Corner screw pillars solid from split seam to rear wall
+            for (sx = [-1, 1], sy = [-1, 1]) {
+                translate([sx * boss_x, sy * boss_y, -0.1])
+                    cylinder(d = boss_od, h = back_depth - wall + 0.2);
+            }
+
+            // 2x Internal captive M3 nut bosses for rear mount adapter
+            for (sx = [-1, 1]) {
+                translate([sx * mount_dx / 2, mount_y, back_depth - wall - 4.0])
+                    cylinder(d = 10.0, h = 4.2);
+            }
+        }
+
+        // 4x Corner M3 screw clearance holes & chamfered head recesses
+        for (sx = [-1, 1], sy = [-1, 1]) {
+            translate([sx * boss_x, sy * boss_y, -0.5])
+                cylinder(d = screw_d, h = back_depth + 1);
+            translate([sx * boss_x, sy * boss_y, back_depth - 2.6])
+                cylinder(d1 = screw_d, d2 = screw_head_d, h = 2.7);
+        }
+
+        // 2x Rear mount M3 screw holes + internal M3 hex nut pockets
+        for (sx = [-1, 1]) {
+            translate([sx * mount_dx / 2, mount_y, back_depth - wall - 4.5])
+                cylinder(d = screw_d, h = wall + 5.0);
+            translate([sx * mount_dx / 2, mount_y, back_depth - wall - 4.1])
+                cylinder(d = 6.4, h = 2.8, $fn = 6);
+        }
+
+        // USB-C power port cutout on bottom edge
+        translate([esp_x, -body_h / 2, 0])
+            cube([usb_cut_w, wall * 3, usb_cut_h], center = true);
+
+        // 4-wire GPS cable half-notch on top edge (routes out to windshield pod)
+        translate([gps_cable_x, body_h / 2, 0])
+            cube([gps_cable_d, wall * 3, gps_cable_d], center = true);
+
+        // Side reset / boot pinhole access on left edge
+        translate([-body_w / 2, -body_h / 2 + 16, 4.5])
+            rotate([0, 90, 0])
+                cylinder(d = 2.6, h = wall * 3, center = true);
+
+        // Passive dashboard cooling vent slots
+        for (i = [-2 : 2]) {
+            translate([-body_w / 2 + 26 + i * 4.5, body_h / 2 - 12, back_depth - wall - 0.5])
+                hull() {
+                    translate([0, -4, 0]) cylinder(d = 2.0, h = wall + 1.5);
+                    translate([0,  4, 0]) cylinder(d = 2.0, h = wall + 1.5);
+                }
+            translate([body_w / 2 - 26 + i * 4.5, -body_h / 2 + 12, back_depth - wall - 0.5])
+                hull() {
+                    translate([0, -4, 0]) cylinder(d = 2.0, h = wall + 1.5);
+                    translate([0,  4, 0]) cylinder(d = 2.0, h = wall + 1.5);
+                }
+        }
+    }
+
+    // Internal ESP32-C3 Cradle Rails (bottom-left near USB-C cutout)
+    translate([esp_x, esp_y, back_depth - wall - 2.0]) {
+        for (sx = [-1, 1]) {
+            translate([sx * (esp_pcb_w / 2 + 1.3), 0, 0])
+                cube([2.0, esp_pcb_h - 6, 4.0], center = true);
+        }
+    }
+}
+
+// ============================================================================
+// Part 3a: Tablet Rear Clevis Tongue Adapter (Flat Print, Zero Supports)
+// Bolts to back_shell via 2x M3x10 screws
+// ============================================================================
+module hinge_tab() {
+    plate_w = mount_dx + 16.0;
+    plate_h = 20.0;
+
+    color("#2c313a")
+    difference() {
+        union() {
+            // Flat bolt-on mounting plate
+            linear_extrude(height = tab_plate_t)
+                rounded_rect_2d(plate_w, plate_h, 4.0);
+
+            // Gusseted clevis tongue ear with rounded pivot tip
+            hull() {
+                translate([0, 0, tab_plate_t])
+                    cube([tongue_t, ear_w + 4.0, 0.2], center = true);
+                translate([0, 0, pivot_from_back])
+                    rotate([0, 90, 0])
+                        cylinder(d = ear_w, h = tongue_t, center = true);
+            }
+            // Side stiffening ribs at ear root (45-deg overhang-free, clears M3 heads)
+            hull() {
+                translate([0, 0, tab_plate_t])
+                    cube([tongue_t + 4.0, ear_w - 2.0, 0.2], center = true);
+                translate([0, 0, tab_plate_t + 3.5])
+                    cube([tongue_t, ear_w - 2.0, 0.2], center = true);
+            }
+        }
+
+        // Teardrop M5 hinge bolt hole (prints cleanly without supports)
+        translate([0, 0, pivot_from_back])
+            teardrop_x(hinge_bolt_d, tongue_t + 2.0);
+
+        // 2x M3 mounting holes + countersinks (clear of center tongue)
+        for (sx = [-1, 1]) {
+            translate([sx * mount_dx / 2, 0, -0.5])
+                cylinder(d = screw_d, h = tab_plate_t + 2.0);
+            translate([sx * mount_dx / 2, 0, tab_plate_t - 1.8])
+                cylinder(d1 = screw_d, d2 = screw_head_d, h = 2.2);
+        }
+    }
+}
+
+// ============================================================================
+// Part 3b: Car Dashboard Clevis Fork Base (Flat Print, Zero Supports)
+// ============================================================================
+module dash_base() {
+    base_w = 56.0;
+    base_d = 48.0;
+    base_t = 4.2;
+    ear_x  = fork_gap / 2 + fork_ear_t / 2;
+
+    color("#20242b")
+    difference() {
+        union() {
+            // Wide flat base plate (3M VHB tape or M4 screw slots)
+            linear_extrude(height = base_t)
+                rounded_rect_2d(base_w, base_d, 8.0);
+
+            // Twin clevis fork ears with wide tapered root for stiffness
+            for (sx = [-1, 1]) {
+                hull() {
+                    translate([sx * ear_x, 0, base_t - 0.2])
+                        cube([fork_ear_t + 4.0, 30.0, 0.4], center = true);
+                    translate([sx * ear_x, 0, dash_pivot_z])
+                        rotate([0, 90, 0])
+                            cylinder(d = ear_w, h = fork_ear_t, center = true);
+                }
+            }
+        }
+
+        // Teardrop M5 bolt hole across both fork ears
+        translate([0, 0, dash_pivot_z])
+            teardrop_x(hinge_bolt_d, fork_gap + 2 * fork_ear_t + 6.0);
+
+        // Captive M5 hex nut recess on +X ear
+        translate([ear_x + fork_ear_t / 2 - 2.4, 0, dash_pivot_z])
+            rotate([0, 90, 0])
+                cylinder(d = hinge_nut_af / cos(30), h = 3.0, $fn = 6);
+
+        // M5 bolt head recess on -X ear
+        translate([-(ear_x + fork_ear_t / 2 - 1.8), 0, dash_pivot_z])
+            rotate([0, -90, 0])
+                cylinder(d = 9.5, h = 3.0);
+
+        // 2x Slotted M4 screw holes on dashboard base (allows slight yaw adjustment)
+        for (sx = [-1, 1]) {
+            hull() {
+                for (dy = [-4, 4]) {
+                    translate([sx * 20, dy, -0.5])
+                        cylinder(d = 4.4, h = base_t + 1.0);
+                }
+            }
+            hull() {
+                for (dy = [-4, 4]) {
+                    translate([sx * 20, dy, 2.2])
+                        cylinder(d = 8.4, h = base_t);
+                }
+            }
+        }
+    }
+}
+
+// ============================================================================
+// Part 4: Windshield NEO-6M GPS Pod (Flat Prints, Zero Supports)
+// Place on dashboard at the base of the windshield with 3M VHB tape.
+// ============================================================================
+module gps_pod_base() {
+    pod_wall = 2.4;
+    floor_t  = 2.0;
+
+    color("#383e4a")
+    difference() {
+        rounded_box(pod_w, pod_d, pod_base_h, 5.0);
+
+        // PCB cavity (leaves end bosses solid for 2x M3 lid screws)
+        translate([0, 0, floor_t])
+            linear_extrude(height = pod_base_h)
+                rounded_rect_2d(gps_pcb_w + 0.8, gps_pcb_h + 0.8, 1.5);
+
+        // 2x M3 screw bores at ends
+        for (sx = [-1, 1]) {
+            translate([sx * pod_boss_x, 0, 1.4])
+                cylinder(d = 2.7, h = pod_base_h); // M3 self-tap
+        }
+
+        // 4-wire cable exit notch on -Y wall (routes back toward tablet)
+        translate([0, -pod_d / 2, pod_base_h - 1.5])
+            cube([gps_cable_d, pod_wall * 3, 4.0], center = true);
+    }
+
+    // 4x Corner PCB standoff ledges (clears under-board solder pins)
+    for (sx = [-1, 1], sy = [-1, 1]) {
+        translate([sx * (gps_pcb_w / 2 - 2.2), sy * (gps_pcb_h / 2 - 2.2), floor_t])
+            cylinder(d = 4.2, h = 2.0);
+    }
+}
+
+// Prints roof-down on Z = 0 with ZERO supports
+module gps_pod_lid() {
+    pod_wall = 2.4;
+    roof_t   = 1.0; // Thin RF-transparent roof over ceramic patch antenna
+
+    color("#2c313a")
+    difference() {
+        rounded_box(pod_w, pod_d, pod_lid_h, 5.0, top_chamfer = 0.0);
+
+        // Hollow interior leaving thin 1.0mm sky-view roof
+        translate([0, 0, roof_t])
+            linear_extrude(height = pod_lid_h)
+                rounded_rect_2d(gps_pcb_w + 0.8, gps_pcb_h + 0.8, 1.5);
+
+        // Optional open skylight cutout directly over 25x25 ceramic patch
+        if (gps_open_window)
+            translate([0, 0, -0.5])
+                linear_extrude(height = roof_t + 1.5)
+                    rounded_rect_2d(patch_size + 1.0, patch_size + 1.0, 2.0);
+
+        // 2x M3 lid screw clearance & countersinks (print-bed side is outer roof)
+        for (sx = [-1, 1]) {
+            translate([sx * pod_boss_x, 0, -0.5])
+                cylinder(d = screw_d, h = pod_lid_h + 1.0);
+            translate([sx * pod_boss_x, 0, -0.05])
+                cylinder(d1 = screw_head_d, d2 = screw_d, h = 1.8);
+        }
+
+        // Side ventilation notches along split edge (prevents sun heat buildup)
+        for (sx = [-1, 1], dy = [-6, 0, 6]) {
+            translate([sx * pod_w / 2, dy, pod_lid_h - 0.8])
+                cube([pod_wall * 3, 2.5, 2.0], center = true);
+        }
+    }
+}
+
+// ============================================================================
+// Hardware Mockups (Reference Only - Disabled for Printing)
+// ============================================================================
+module hardware_mockups() {
+    // 1. 2.8" TFT Display Module
+    translate([0, tft_center_y, face_thick]) {
+        color("#111418", 0.9)
+            translate([tft_win_off_x, tft_win_off_y, tft_screen_t / 2])
+                cube([tft_win_w + 4, tft_win_h + 3, tft_screen_t], center = true);
+        color("#b82525", 0.85)
+            translate([0, 0, tft_screen_t + tft_pcb_t / 2])
+                cube([tft_pcb_w, tft_pcb_h, tft_pcb_t], center = true);
+    }
+
+    // 2. ESP32-C3 Board (bottom-left near USB-C port)
+    color("#1e6f50", 0.9)
+        translate([esp_x, esp_y, front_depth + 4.0])
+            cube([esp_pcb_w, esp_pcb_h, 1.6], center = true);
+}
+
+// NEO-6M GPS Module + 25x25mm Ceramic Patch Antenna inside windshield pod
+module gps_mockup() {
+    translate([0, 0, 4.0 + gps_pcb_t / 2]) {
+        color("#1d4e89", 0.9)
+            cube([gps_pcb_w, gps_pcb_h, gps_pcb_t], center = true);
+        color("#d8cfc2", 0.95)
+            translate([0, 0, gps_pcb_t / 2 + patch_t / 2])
+                cube([patch_size, patch_size, patch_t], center = true);
+    }
+}
